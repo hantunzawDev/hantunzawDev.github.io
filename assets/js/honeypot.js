@@ -1,6 +1,6 @@
 // 404 page, doubling as a joke honeypot for the paths scanners always try
-// (/.env, /wp-admin, /.git/config ...). It never logs or sends anything: GitHub Pages has no
-// server, and the goal is a laugh, not surveillance. Every value shown is an obvious fake.
+// (/.env, /wp-admin, /.git/config ...). Every value shown is an obvious fake. The visit is
+// reported to site analytics (track.js) as a "404 hit" event with the path and trap name.
 import { bump, applyHeat } from "./eggs.js";
 
 const $ = (s) => document.querySelector(s);
@@ -24,6 +24,7 @@ const TRAPS = [
   ["backup", /\.(sql|bak|old|backup|tar\.gz|zip)$/],
 ];
 const trap = TRAPS.find(([, re]) => re.test(p))?.[0] || null;
+window.hzTrack?.("404 hit", { path: path.slice(0, 500), trap });
 
 const out = $("#out");
 const pre = (text, cls = "") => out.append(el("pre", cls, text));

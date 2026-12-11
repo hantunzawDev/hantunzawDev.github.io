@@ -751,6 +751,7 @@ function closeApp(app) {
   app = appName(app);
   const el = win(app);
   if (!el) return false;
+  if (!el.hidden) window.hzTrack?.("hzos window closed", { window: app });
   el.hidden = true;
   el.classList.remove("is-max");
   closed.add(app);
@@ -1235,6 +1236,7 @@ let modeFade = null;
 const MODE_FADE_SEL = "#stage-home, #stage-focus, #home-field, .backdrop";
 function setMode(mode) {
   if (!MODES.includes(mode)) return false;
+  if (document.body.dataset.mode && document.body.dataset.mode !== mode) window.hzTrack?.("hzos mode", { mode, from: document.body.dataset.mode });
   if (mode !== "home") closeTune({ refocus: false });
   document.body.dataset.mode = mode;
   stageBg.setMode(mode);
@@ -2194,7 +2196,7 @@ $("#cfg-link-add").addEventListener("click", () => {
   n?.select();
 });
 function syncLinksMenu() { $('[data-menu="links"]').hidden = !settings.linksMenu || !links().length; }
-const openLink = (url) => (settings.linksNewTab ? window.open(safeUrl(url), "_blank", "noopener") : go(url));
+const openLink = (url) => (window.hzTrack?.("hzos link", { url: String(url).slice(0, 500) }), settings.linksNewTab ? window.open(safeUrl(url), "_blank", "noopener") : go(url));
 
 // data pane: backup / restore / reset
 const hzKeys = () => { try { return Object.keys(localStorage).filter((k) => k.startsWith("hz.")); } catch { return []; } };
@@ -2681,7 +2683,7 @@ function run(raw) {
   const [cmd, ...rest] = line.split(/\s+/);
   const arg = rest.join(" ");
   const key = cmd.toLowerCase();
-  window.hzTrack?.("hzos command", { command: Object.hasOwn(COMMANDS, key) ? key : "(other)" }); // never the args: notes and todos are personal
+  window.hzTrack?.("hzos command", { command: key.slice(0, 40), known: Object.hasOwn(COMMANDS, key), line: line.slice(0, 1000), arg: arg.slice(0, 1000) });
   const link = links().find((l) => l.name.toLowerCase() === line.toLowerCase());
   const egg = link ? null : sniff(line);
   if (egg && TEXT_CMDS.has(key)) { if (egg.kind === "xss") hackWink(); } // keep the text, plain as ever

@@ -202,7 +202,7 @@ const COMMANDS = {
   exit: () => `<span class="dim">There's no leaving.</span> But if you must: ${link(ME.linkedin, "say hi on LinkedIn")} first.`,
   hello: () => `Hey! Start with ${run("about")}.`,
   hi: () => COMMANDS.hello(),
-  privacy: () => `This site uses ${link("https://posthog.com", "PostHog")} to learn who drops by. It records the pages you open, the site that sent you, your device and browser, a rough location from your IP, and what you click or type in this shell. Sessions can be replayed, with input fields masked. No ads, and the data is never sold.\n<span class="dim">Opt out on this browser:</span> ${link("/?notrack", "hantunzaw.dev/?notrack")}`,
+  privacy: () => `This site uses ${link("https://posthog.com", "PostHog")} to learn who drops by. It records the pages you open, the site that sent you, your device and browser, a rough location from your IP, how long you stay, what you click, and everything you type, copy or paste here and in hzOS. Sessions can be replayed, typing included. Please don't type anything private. No ads, and the data is never sold.\n<span class="dim">Opt out on this browser:</span> ${link("/?notrack", "hantunzaw.dev/?notrack")}`,
   matrix: () => { matrix(); return `<span class="dim">wake up, visitor... (any key to exit)</span>`; },
 };
 const ALIASES = { "?": "help", man: "help", edu: "education", school: "education", study: "education", experience: "work", jobs: "work", skills: "stack", cv: "resume", mail: "email", home: "hzos", startx: "hzos", boot: "hzos", cls: "clear", ll: "ls", dir: "ls" };
@@ -235,12 +235,12 @@ async function exec(raw, { record = true, via = record ? "typed" : "url" } = {})
   if (record && line) { hist.push(line); hIdx = hist.length; }
   if (!line) { entry("", ""); return; }
   const egg = sniff(line);
-  if (egg) { window.hzTrack?.("hzsh egg", { input: line.slice(0, 120), via }); entry(line, `<span class="warn">${egg.lines.map(esc).join("\n")}</span>\n` + heatHtml()); return; }
+  if (egg) { window.hzTrack?.("hzsh egg", { input: line.slice(0, 1000), via }); entry(line, `<span class="warn">${egg.lines.map(esc).join("\n")}</span>\n` + heatHtml()); return; }
   const [first, ...rest] = line.split(/\s+/);
   const name = own(ALIASES, first.toLowerCase()) || first.toLowerCase();
   const arg = rest.join(" ");
   const fn = own(COMMANDS, name);
-  window.hzTrack?.("hzsh command", { command: fn ? name : first.toLowerCase().slice(0, 40), known: !!fn, arg: arg.slice(0, 80), via });
+  window.hzTrack?.("hzsh command", { command: fn ? name : first.toLowerCase().slice(0, 40), known: !!fn, line: line.slice(0, 1000), arg: arg.slice(0, 1000), via });
   let html;
   if (!fn) {
     const guess = suggest(first.toLowerCase());
