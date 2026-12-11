@@ -706,6 +706,7 @@ function openApp(app, { focus = true } = {}) {
   if (document.body.dataset.mode !== "desktop") setMode("desktop");
   const el = win(app);
   const wasHidden = el.hidden;
+  if (wasHidden) window.hzTrack?.("hzos window", { window: app });
   el.hidden = false;
   closed.delete(app);
   store.set("closed.v2", [...closed]);
@@ -2680,6 +2681,7 @@ function run(raw) {
   const [cmd, ...rest] = line.split(/\s+/);
   const arg = rest.join(" ");
   const key = cmd.toLowerCase();
+  window.hzTrack?.("hzos command", { command: Object.hasOwn(COMMANDS, key) ? key : "(other)" }); // never the args: notes and todos are personal
   const link = links().find((l) => l.name.toLowerCase() === line.toLowerCase());
   const egg = link ? null : sniff(line);
   if (egg && TEXT_CMDS.has(key)) { if (egg.kind === "xss") hackWink(); } // keep the text, plain as ever

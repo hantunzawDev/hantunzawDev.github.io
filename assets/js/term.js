@@ -153,7 +153,7 @@ const HELP = [
   ["contact", "how to reach me"], ["resume", "open my resume (PDF)"], ["email", "copy my email address"],
   ["github", "open GitHub"], ["linkedin", "open LinkedIn"], ["hzos", "boot my browser home page OS"],
   ["ls · cat <file>", "browse the home dir"], ["theme lime|amber|ice|purple", "change phosphor"],
-  ["banner", "redraw the portrait"], ["history · clear", "shell stuff"],
+  ["banner", "redraw the portrait"], ["history · clear", "shell stuff"], ["privacy", "what this site records"],
 ];
 
 const COMMANDS = {
@@ -202,6 +202,7 @@ const COMMANDS = {
   exit: () => `<span class="dim">There's no leaving.</span> But if you must: ${link(ME.linkedin, "say hi on LinkedIn")} first.`,
   hello: () => `Hey! Start with ${run("about")}.`,
   hi: () => COMMANDS.hello(),
+  privacy: () => `This site uses ${link("https://posthog.com", "PostHog")} to learn who drops by. It records the pages you open, the site that sent you, your device and browser, a rough location from your IP, and what you click or type in this shell. Sessions can be replayed, with input fields masked. No ads, and the data is never sold.\n<span class="dim">Opt out on this browser:</span> ${link("/?notrack", "hantunzaw.dev/?notrack")}`,
   matrix: () => { matrix(); return `<span class="dim">wake up, visitor... (any key to exit)</span>`; },
 };
 const ALIASES = { "?": "help", man: "help", edu: "education", school: "education", study: "education", experience: "work", jobs: "work", skills: "stack", cv: "resume", mail: "email", home: "hzos", startx: "hzos", boot: "hzos", cls: "clear", ll: "ls", dir: "ls" };
@@ -229,16 +230,17 @@ function heatHtml() {
 const hist = [];
 let hIdx = 0;
 
-async function exec(raw, { record = true } = {}) {
+async function exec(raw, { record = true, via = record ? "typed" : "url" } = {}) {
   const line = raw.trim();
   if (record && line) { hist.push(line); hIdx = hist.length; }
   if (!line) { entry("", ""); return; }
   const egg = sniff(line);
-  if (egg) { entry(line, `<span class="warn">${egg.lines.map(esc).join("\n")}</span>\n` + heatHtml()); return; }
+  if (egg) { window.hzTrack?.("hzsh egg", { input: line.slice(0, 120), via }); entry(line, `<span class="warn">${egg.lines.map(esc).join("\n")}</span>\n` + heatHtml()); return; }
   const [first, ...rest] = line.split(/\s+/);
   const name = own(ALIASES, first.toLowerCase()) || first.toLowerCase();
   const arg = rest.join(" ");
   const fn = own(COMMANDS, name);
+  window.hzTrack?.("hzsh command", { command: fn ? name : first.toLowerCase().slice(0, 40), known: !!fn, arg: arg.slice(0, 80), via });
   let html;
   if (!fn) {
     const guess = suggest(first.toLowerCase());
@@ -269,7 +271,7 @@ input.addEventListener("keydown", (e) => {
 });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-run]");
-  if (b) { exec(b.dataset.run); if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true }); return; }
+  if (b) { exec(b.dataset.run, { via: "click" }); if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true }); return; }
   if (e.target.closest("a, button, input")) return;
   if (!getSelection().toString() && matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
 });
